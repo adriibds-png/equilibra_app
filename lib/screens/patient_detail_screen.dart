@@ -42,6 +42,7 @@ class PatientDetailScreen extends StatefulWidget {
 
 class _PatientDetailScreenState extends State<PatientDetailScreen> {
   bool isLoading = true;
+  bool isRemovingPatient = false;
 
   Map<String, dynamic>? patientProfile;
   List<dynamic> symptomEntries = [];
@@ -372,6 +373,104 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
 
     if (result == true) {
       loadPatientData();
+    }
+  }
+
+  Future<void> removePatientFromRoster() async {
+    if (isRemovingPatient) return;
+
+    final currentUser = Supabase.instance.client.auth.currentUser;
+
+    if (currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tu sesión terminó. Vuelve a iniciar sesión.'),
+        ),
+      );
+      return;
+    }
+
+    final shouldContinue = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Eliminar paciente de tu lista'),
+          content: Text(
+            '$patientName dejará de aparecer entre tus pacientes. '
+            'Su cuenta y su historial clínico no serán borrados.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Continuar'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldContinue != true || !mounted) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          icon: const Icon(
+            Icons.person_remove_outlined,
+            color: Colors.red,
+            size: 38,
+          ),
+          title: const Text('Confirmar eliminación'),
+          content: Text(
+            '¿Quieres eliminar a $patientName de tu lista de pacientes?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('No, conservar'),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              icon: const Icon(Icons.person_remove_outlined),
+              label: const Text('Sí, eliminar'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      isRemovingPatient = true;
+    });
+
+    try {
+      await Supabase.instance.client.rpc(
+        'remove_patient_from_my_roster',
+        params: {'p_patient_id': widget.patientId},
+      );
+
+      if (!mounted) return;
+
+      Navigator.pop(context, true);
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        isRemovingPatient = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo eliminar al paciente: $error'),
+        ),
+      );
     }
   }
 
@@ -874,6 +973,27 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
             ),
           ],
         ),
+        const SizedBox(height: 24),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.red,
+            side: const BorderSide(color: Colors.red),
+            padding: const EdgeInsets.symmetric(vertical: 18),
+          ),
+          onPressed: isRemovingPatient ? null : removePatientFromRoster,
+          icon: isRemovingPatient
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.person_remove_outlined),
+          label: Text(
+            isRemovingPatient
+                ? 'Eliminando paciente...'
+                : 'Eliminar paciente de mi lista',
+          ),
+        ),
       ],
     );
   }
@@ -1096,6 +1216,20 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
       appBar: AppBar(
         title: const Text('Expediente del paciente'),
         actions: [
+          IconButton(
+            tooltip: 'Eliminar paciente de mi lista',
+            onPressed: isRemovingPatient ? null : removePatientFromRoster,
+            icon: isRemovingPatient
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(
+                    Icons.person_remove_outlined,
+                    color: Colors.red,
+                  ),
+          ),
           IconButton(
             tooltip: 'Editar paciente',
             icon: const Icon(Icons.edit_outlined),

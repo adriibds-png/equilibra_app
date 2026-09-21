@@ -286,8 +286,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     return '';
   }
 
-  void openPatient(dynamic patient) {
-    Navigator.push(
+  Future<void> openPatient(dynamic patient) async {
+    final patientRemoved = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => PatientDetailScreen(
@@ -295,6 +295,18 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           patientName: patient['full_name'] ?? patient['email'] ?? 'Paciente',
           patientEmail: patient['email'] ?? '',
         ),
+      ),
+    );
+
+    if (patientRemoved != true || !mounted) return;
+
+    await loadDashboard();
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('El paciente fue eliminado de tu lista.'),
       ),
     );
   }
