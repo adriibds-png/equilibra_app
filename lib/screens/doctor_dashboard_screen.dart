@@ -355,7 +355,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     if (currentUser == null) return;
 
     final nameController = TextEditingController();
-    final birthDateController = TextEditingController();
+    DateTime? selectedBirthDate;
     final phoneController = TextEditingController();
     final diagnosisController = TextEditingController();
 
@@ -368,9 +368,23 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
+            Future<void> pickBirthDate() async {
+              final today = DateUtils.dateOnly(DateTime.now());
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: selectedBirthDate ?? today,
+                firstDate: DateTime(1900),
+                lastDate: today,
+                initialDatePickerMode: DatePickerMode.year,
+                helpText: 'Fecha de nacimiento',
+              );
+              if (picked == null || !context.mounted) return;
+              setSheetState(() => selectedBirthDate = picked);
+            }
+
             Future<void> saveManualPatient() async {
               final name = nameController.text.trim();
-              final birthDate = birthDateController.text.trim();
+              final birthDate = selectedBirthDate?.toIso8601String().split('T').first;
               final phone = phoneController.text.trim();
               final diagnosis = diagnosisController.text.trim();
 
@@ -397,7 +411,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   'email': null,
                   'role': 'Paciente',
                   'phone': phone.isEmpty ? null : phone,
-                  'birth_date': birthDate.isEmpty ? null : birthDate,
+                  'birth_date': birthDate,
                   'diagnosis': diagnosis.isEmpty ? null : diagnosis,
                   'doctor_id': currentUser.id,
                   'doctor_name': doctorName,
@@ -467,11 +481,28 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       textInputAction: TextInputAction.next,
                     ),
                     const SizedBox(height: 14),
-                    _InputCard(
-                      controller: birthDateController,
-                      label: 'Fecha de nacimiento',
-                      icon: Icons.cake_outlined,
-                      textInputAction: TextInputAction.next,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: isSavingManualPatient ? null : pickBirthDate,
+                            icon: const Icon(Icons.calendar_today_outlined),
+                            label: Text(
+                              selectedBirthDate == null
+                                  ? 'Fecha de nacimiento (opcional)'
+                                  : 'Fecha de nacimiento: ${MaterialLocalizations.of(context).formatCompactDate(selectedBirthDate!)}',
+                            ),
+                          ),
+                        ),
+                        if (selectedBirthDate != null)
+                          IconButton(
+                            tooltip: 'Quitar fecha de nacimiento',
+                            onPressed: isSavingManualPatient
+                                ? null
+                                : () => setSheetState(() => selectedBirthDate = null),
+                            icon: const Icon(Icons.clear),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 14),
                     _InputCard(
@@ -528,7 +559,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     );
 
     nameController.dispose();
-    birthDateController.dispose();
     phoneController.dispose();
     diagnosisController.dispose();
 

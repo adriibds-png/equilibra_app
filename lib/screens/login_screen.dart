@@ -29,17 +29,6 @@ class _LoginScreenState extends State<LoginScreen> {
   bool obscurePassword = true;
 
   @override
-  void initState() {
-    super.initState();
-
-    if (widget.role == 'Médico') {
-      emailController.text = 'aof.benavides@gmail.com';
-    } else {
-      emailController.text = 'adriibds@hotmail.com';
-    }
-  }
-
-  @override
   void dispose() {
     emailController.dispose();
     passwordController.dispose();
