@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/equilibra_mark.dart';
 import 'login_screen.dart';
+import 'privacy_notice_button.dart';
 
 class RoleSelectionScreen extends StatelessWidget {
   const RoleSelectionScreen({super.key});
@@ -108,7 +109,9 @@ class RoleSelectionScreen extends StatelessWidget {
                           icon: Icons.medical_services_outlined,
                           onTap: () => goToLogin(context, 'Médico'),
                         ),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 12),
+                        const PrivacyNoticeButton(),
+                        const SizedBox(height: 14),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
