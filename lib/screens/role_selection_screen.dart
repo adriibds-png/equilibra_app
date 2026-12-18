@@ -121,13 +121,15 @@ class RoleSelectionScreen extends StatelessWidget {
                               color: AppTheme.lightText.withOpacity(0.9),
                             ),
                             const SizedBox(width: 6),
-                            const Text(
-                              'Uso clínico institucional',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: AppTheme.lightText,
-                                fontWeight: FontWeight.w600,
+                            const Flexible(
+                              child: Text(
+                                'Uso clínico institucional',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: AppTheme.lightText,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
